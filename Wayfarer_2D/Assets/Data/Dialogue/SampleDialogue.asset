@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3da9deafb085f44396419528965b9bf, type: 3}
+  m_Name: SampleDialogue
+  m_EditorClassIdentifier: 
+  dialogueType: 2
+  backgroundImage: {fileID: 21300000, guid: e0a92daed12fc41498baf8b55e7a4a8a, type: 3}
+  dialogueFont: {fileID: 0}
+  lines:
+  - text: "\u4F60\u597D\uFF0C\u65C5\u4EBA\u3002|pause|\u6B61\u8FCE\u4F86\u5230Cier\u3002"
+    pauseDuration: 0
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: e58a2cf54e0db5843b5a30bbab03f5f4, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: -800, y: 378}
+  - text: "\u63A5\u4E0B\u4F86\u7684\u8DEF\u6703\u6709\u4E9B\u985B\u7C38\uFF0C|pause|\u6E96\u5099\u597D\u4E86\u55CE\uFF1F"
+    pauseDuration: 0.6
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: f7c9faa069137764da907a43d40b3784, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
+  - text: "\u2026\u2026\u4EC0\u9EBC\uFF1F|pause|\u4F60\u8AAA\u4F60\u809A\u5B50\u9913\u4E86\uFF1F"
+    pauseDuration: 0.5
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 13
+    displayName: "\u65C1\u767D"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: 0f291c2f69344cf40b22de39155d03b4, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
+  - text: "\u6211\u525B\u597D\u6709\u5E36\u5403\u7684\u3001|pause|\u5443\u3001|pause|\u7B49\u7B49\u3001\u4E0D\u7528\u6025\uFF0C|pause|\u4F60\u53EF\u4EE5\u6162\u6162\u5403\u2026\u2026"
+    pauseDuration: 0.6
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: 0f291c2f69344cf40b22de39155d03b4, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
+  - text: "\u2026\u2026|pause=1.2|"
+    pauseDuration: 0
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: 4e99c9eb71cbdc54d96df4f20b49468c, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
+  - text: "\u2026\u2026|pause=1.2|"
+    pauseDuration: 0
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: e58a2cf54e0db5843b5a30bbab03f5f4, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
+  - text: "\u2026\u2026|pause=1.2|(\u597D\u50CF\u7B49\u5230\u7761\u8457\u4E86)"
+    pauseDuration: 0
+    useCharacterStyle: 1
+    characterStyle: {fileID: 11400000, guid: 23755858fc8c27b40ad7626f8f610a50, type: 2}
+    themeColorIndex: 0
+    speaker: 0
+    displayName: "\u745F\u62C9\u83F2\u65AF"
+    customNameColor: {r: 1, g: 1, b: 1, a: 1}
+    portrait: {fileID: 21300000, guid: f7c9faa069137764da907a43d40b3784, type: 3}
+    useCustomPortraitPosition: 0
+    portraitPosition: {x: 0, y: 0}
