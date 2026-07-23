@@ -25,8 +25,8 @@ MonoBehaviour:
     displayName: "\u745F\u62C9\u83F2\u65AF"
     customNameColor: {r: 1, g: 1, b: 1, a: 1}
     portrait: {fileID: 21300000, guid: e58a2cf54e0db5843b5a30bbab03f5f4, type: 3}
-    useCustomPortraitPosition: 0
-    portraitPosition: {x: -800, y: 378}
+    useCustomPortraitPosition: 1
+    portraitPosition: {x: -721, y: 316}
   - text: "\u63A5\u4E0B\u4F86\u7684\u8DEF\u6703\u6709\u4E9B\u985B\u7C38\uFF0C|pause|\u6E96\u5099\u597D\u4E86\u55CE\uFF1F"
     pauseDuration: 0.6
     useCharacterStyle: 1

@@ -327,8 +327,8 @@ public static class DialogueUISetupTool
         var rt = (RectTransform)go.transform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(-560f, 120f);
-        rt.sizeDelta = new Vector2(500f, 700f);
+        rt.anchoredPosition = new Vector2(-800f, 360f);
+        rt.sizeDelta = new Vector2(200f, 200f);
 
         var img = go.GetComponent<Image>();
         img.color = new Color(1f, 1f, 1f, 0.12f); // 佔位半透明；設定 Sprite 後由腳本改回白色

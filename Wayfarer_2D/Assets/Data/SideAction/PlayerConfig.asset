@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1505f82855672b847ac4440eb039743e, type: 3}
+  m_Name: PlayerConfig
+  m_EditorClassIdentifier: 
+  moveSpeed: 8
+  crouchSpeedMultiplier: 0.35
+  groundAcceleration: 70
+  groundDeceleration: 80
+  turnDeceleration: 110
+  airAcceleration: 45
+  airDeceleration: 30
+  maxFallSpeed: 20
+  jumpSpeed: 14
+  fallGravityMultiplier: 1.6
+  jumpCutMultiplier: 0.05
+  crouchJumpMultiplier: 0.8
+  coyoteTime: 0.1
+  jumpBufferTime: 0.12
+  dropThroughDuration: 0.3
+  wallClingDuration: 0.1
+  wallSlideSpeed: 2.5
+  wallJumpHorizontalSpeed: 10
+  wallJumpVerticalSpeed: 9.5
+  wallJumpInputLockTime: 0.001
+  wallJumpHorizontalCutMultiplier: 0.05
+  wallCheckSkin: 0.06
+  wallCheckThickness: 0.15
+  wallCheckHeightRatio: 0.7
+  standColliderSize: {x: 0.7, y: 1.6}
+  standColliderOffset: {x: 0, y: 0}
+  crouchColliderSize: {x: 0.7, y: 0.9}
+  crouchColliderOffset: {x: 0, y: -0.35}
+  standBodySize: {x: 0.7, y: 1.6}
+  crouchBodySize: {x: 0.85, y: 0.9}
+  attackDamage: 1
+  attackDuration: 0.18
+  attackCooldown: 0.35
+  attackBoxSize: {x: 1.3, y: 1}
+  attackCrouchYOffset: -0.5
+  throwCooldown: 0.5
+  throwSpeed: 13
+  throwUpwardSpeed: 4
+  throwCrouchYOffset: -0.6
+  projectileSpin: 540
+  jumpKey: 32
+  jumpKeyAlt: 0
+  standKey: 119
+  standKeyAlt: 273
+  crouchKey: 115
+  crouchKeyAlt: 274
+  attackKey: 106
+  attackKeyAlt: 120
+  throwKey: 107
+  throwKeyAlt: 99
