@@ -14,17 +14,17 @@ using UnityEngine;
 ///   - 回填引用：PlayerBlock 的 config / controller / blockVisual，
 ///               PlayerController2D 的 block（格檔中移動變慢、不能衝刺）。
 ///
-/// 使用方式：Unity 選單 → Tools → SideAction → 設定玩家格檔 (Setup Player Block)
-/// 操作：按住 I 或 V 格檔（按鍵可在 PlayerConfig 的「按鍵設定」更改）。
+/// 本檔「沒有」任何選單項目 —— 玩家操作相關的設定全部集中在
+///   Unity 選單 → Tools → SideAction → 角色操作設定工具 (Player Control Setup Window)
+///   （視窗實作在 Assets/Editor/PlayerControlSetupWindow.cs）
+/// 本類別只提供該視窗與 SideActionSetupTool 呼叫的 Apply()。
+/// 操作：按住 I 或 V 格檔（按鍵可在 PlayerConfig 的「按鍵設定」或工具視窗內更改）。
 ///
 /// 可重複執行：就地載入更新既有 Prefab（GUID 不變，引用不會斷），
 ///             已存在的組件與其調參一律保留，只補齊缺少的部分。
 /// </summary>
 public static class PlayerBlockSetupTool
 {
-    private const string PlayerPrefabPath = "Assets/Prefabs/SideAction/Player.prefab";
-    private const string ConfigPath = "Assets/Data/SideAction/PlayerConfig.asset";
-
     private const string BodyChildName = "Body";           // 受擊閃爍用的外觀子物件
     private const string BlockVisualName = "BlockVisual";  // 格檔中顯示的護盾片
 
@@ -32,53 +32,6 @@ public static class PlayerBlockSetupTool
     private static readonly Vector2 BlockVisualSize = new Vector2(0.26f, 1.45f);
     private static readonly Vector3 BlockVisualLocalPos = new Vector3(0.6f, 0f, 0f);
     private const int BlockVisualSortingOrder = 12;
-
-    [MenuItem("Tools/SideAction/設定玩家格檔 (Setup Player Block)")]
-    public static void Setup()
-    {
-        var config = AssetDatabase.LoadAssetAtPath<PlayerConfigData>(ConfigPath);
-        if (config == null)
-        {
-            EditorUtility.DisplayDialog("玩家格檔",
-                "找不到玩家參數設定表：" + ConfigPath + "\n\n" +
-                "請先執行 Tools → SideAction → Generate Side Action Sample 產生設定表後再試。", "OK");
-            return;
-        }
-
-        var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
-        if (root == null)
-        {
-            EditorUtility.DisplayDialog("玩家格檔",
-                "找不到 Player Prefab：" + PlayerPrefabPath + "\n\n" +
-                "請先執行 Tools → SideAction → Generate Side Action Sample 產生玩家 Prefab 後再試。", "OK");
-            return;
-        }
-
-        try
-        {
-            Apply(root, config);
-            PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
-
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-
-        EditorUtility.DisplayDialog("玩家格檔",
-            "設定完成！\n\n" +
-            "已套用到：" + PlayerPrefabPath + "\n" +
-            "　- Damageable（受擊入口；新加入時預設無敵，可自行取消勾選）\n" +
-            "　- PlayerBlock（格檔判定 + 被彈飛）\n" +
-            "　- 子物件 " + BlockVisualName + "（格檔中顯示的護盾片）\n\n" +
-            "操作：按住 " + config.blockKey + " 或 " + config.blockKeyAlt + " 格檔，\n" +
-            "　　　格檔中按方向鍵可把 " + config.blockArcAngle + " 度的防禦扇形轉到任意方向（可同時按兩鍵取斜向）。\n" +
-            "擋下扇形內的攻擊 → 不受傷，改為隨力道往斜上方彈飛。\n\n" +
-            "角度、彈飛力道等參數在 " + ConfigPath + " 的「格檔」區塊調整；\n" +
-            "選取場景中的玩家可看到格檔扇形的 Gizmo 預覽。", "OK");
-    }
 
     /// <summary>
     /// 把格檔所需的組件與引用補到玩家物件上（Prefab 內容或場景實例皆可）。

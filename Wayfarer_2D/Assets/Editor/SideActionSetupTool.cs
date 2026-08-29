@@ -16,10 +16,15 @@ using UnityEngine.SceneManagement;
 /// 產出：
 ///   Assets/Prefabs/SideAction/  Player / Projectile / GroundPlatform / OneWayPlatform / IcePlatform / TrainingDummy
 ///                               FollowCamera（正交 2D 相機 + AudioListener + CameraFollow2D）
-///                               RagdollEnemy（布娃娃火柴人敵人；骨架由 RagdollEnemySetupTool 產生，缺少時自動補齊）
 ///   Assets/Data/SideAction/     PlayerConfig.asset（玩家參數設定表，已存在時不覆蓋使用者編輯）
 ///                               PlayerFrictionless.physicsMaterial2D（無摩擦力材質，修正貼牆黏住）
-///   Assets/Scenes/SideActionSample.unity（含地形、冰面、單向平台、蹬牆練習柱、訓練假人、布娃娃敵人、攝影機跟隨與操作說明）
+///   Assets/Scenes/SideActionSample.unity（含地形、冰面、單向平台、蹬牆練習柱、訓練假人、攝影機跟隨與操作說明）
+///   ※ 本工具不會產生也不會放置 Ragdoll 敵人 —— 請自行開 Tools → SideAction → Ragdoll 放置工具 放置。
+///   ※ 要在「自己的場景」放地面 / 單向 / 冰面平台、訓練假人等環境物，
+///     請開 Tools → SideAction → 場景物件放置工具（本工具的範例場景排版是固定的示範內容，不是放置工具）。
+///     環境物 Prefab 的產生流程開放為 EnsureGroundPrefab / EnsureOneWayPrefab / EnsureIcePrefab / EnsureDummyPrefab 供其重用。
+///   ※ 玩家角色的能力開關、按鍵、格檔 / 抓取等操作功能的設定，集中在
+///     Tools → SideAction → 角色操作設定工具（本工具產生玩家 Prefab 時仍會呼叫同一批 Apply 補齊組件）。
 ///   並自動補齊專案 Layer：Ground / OneWayPlatform
 /// 操作：A/D 或 ←→ 移動．Space 跳躍．Shift/L 衝刺．W/↑ 站立．S/↓ 趴下．J/X 揮砍．K/C 投擲．I/V 格檔．
 ///       趴下 + 跳躍 = 在單向平台上向下落．空中貼牆按住方向鍵 = 趴牆（超時滑落）．趴牆 + 跳躍 = 蹬牆跳
@@ -85,11 +90,11 @@ public static class SideActionSetupTool
         GameObject icePrefab = CreateIcePrefab(iceMaterial, groundLayer);
         GameObject dummyPrefab = CreateDummyPrefab();
 
-        // 布娃娃敵人（骨架與參數由 RagdollEnemySetupTool 負責，這裡只確保它存在並放進場景）
-        GameObject ragdollEnemyPrefab = RagdollEnemySetupTool.EnsureEnemyPrefab();
+        // 布娃娃敵人不在這裡產生也不放進場景 —— 改由使用者自己在
+        // Tools → SideAction → Ragdoll 放置工具 中決定要放幾隻、放哪裡。
 
         // ---- 範例場景 ----
-        BuildSampleScene(playerPrefab, groundPrefab, oneWayPrefab, icePrefab, dummyPrefab, ragdollEnemyPrefab);
+        BuildSampleScene(playerPrefab, groundPrefab, oneWayPrefab, icePrefab, dummyPrefab);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -100,8 +105,9 @@ public static class SideActionSetupTool
             "攝影機 Prefab：" + CameraPrefabPath + "\n" +
             "玩家參數設定表：" + ConfigPath + "\n" +
             "範例場景：" + ScenePath + "\n" +
-            "Layer：" + GroundLayerName + " / " + OneWayLayerName + "\n" +
-            "布娃娃敵人：" + PrefabDir + "/RagdollEnemy.prefab（場景中已放兩隻）\n\n" +
+            "Layer：" + GroundLayerName + " / " + OneWayLayerName + "\n\n" +
+            "布娃娃敵人不由本工具放置：\n" +
+            "  Tools → SideAction → Ragdoll 放置工具，自己選變體與位置。\n\n" +
             "按 Play 測試：A/D 或 ←→ 移動．Space 跳躍．Shift/L 衝刺．W/↑ 站立．S/↓ 趴下．\n" +
             "J/X 揮砍．K/C 投擲．I/V 按住格檔（擋下正面攻擊會被彈飛）．\n" +
             "空中貼牆 = 趴牆．趴牆 + 跳躍 = 蹬牆跳。", "OK");
@@ -157,6 +163,74 @@ public static class SideActionSetupTool
             "使用者 Layer 欄位已滿，無法建立「" + layerName + "」。\n請至 Project Settings → Tags and Layers 手動整理後重新執行。", "OK");
         return 0;
     }
+
+    #endregion
+
+    #region 環境物 Prefab 的公開 API（供場景物件放置工具重用）
+
+    public const string GroundPrefabPath = PrefabDir + "/GroundPlatform.prefab";
+    public const string OneWayPrefabPath = PrefabDir + "/OneWayPlatform.prefab";
+    public const string IcePrefabPath = PrefabDir + "/IcePlatform.prefab";
+    public const string DummyPrefabPath = PrefabDir + "/TrainingDummy.prefab";
+
+    /// <summary>載入既有的地面平台 Prefab，不存在時就產生一份（不跳對話框）。</summary>
+    public static GameObject EnsureGroundPrefab()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GroundPrefabPath);
+        if (prefab != null) return prefab;
+
+        EnsureFolder(PrefabDir);
+        prefab = CreateGroundPrefab(EnsureLayer(GroundLayerName));
+        SaveAndRefresh();
+        return prefab;
+    }
+
+    /// <summary>載入既有的單向平台 Prefab，不存在時就產生一份（不跳對話框）。</summary>
+    public static GameObject EnsureOneWayPrefab()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OneWayPrefabPath);
+        if (prefab != null) return prefab;
+
+        EnsureFolder(PrefabDir);
+        prefab = CreateOneWayPrefab(EnsureLayer(OneWayLayerName));
+        SaveAndRefresh();
+        return prefab;
+    }
+
+    /// <summary>載入既有的冰面平台 Prefab，不存在時就產生一份（連同低摩擦物理材質）。</summary>
+    public static GameObject EnsureIcePrefab()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IcePrefabPath);
+        if (prefab != null) return prefab;
+
+        EnsureFolder(PrefabDir);
+        EnsureFolder(DataDir);
+        prefab = CreateIcePrefab(LoadOrCreateIceMaterial(), EnsureLayer(GroundLayerName));
+        SaveAndRefresh();
+        return prefab;
+    }
+
+    /// <summary>載入既有的訓練假人 Prefab，不存在時就產生一份（不跳對話框）。</summary>
+    public static GameObject EnsureDummyPrefab()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DummyPrefabPath);
+        if (prefab != null) return prefab;
+
+        EnsureFolder(PrefabDir);
+        prefab = CreateDummyPrefab();
+        SaveAndRefresh();
+        return prefab;
+    }
+
+    private static void SaveAndRefresh()
+    {
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+    }
+
+    #endregion
+
+    #region 玩家參數 / 物理材質
 
     /// <summary>
     /// 載入或建立玩家參數設定表。已存在時不覆蓋（保留使用者的調參），
@@ -602,7 +676,7 @@ public static class SideActionSetupTool
 
     private static void BuildSampleScene(
         GameObject playerPrefab, GameObject groundPrefab, GameObject oneWayPrefab,
-        GameObject icePrefab, GameObject dummyPrefab, GameObject ragdollEnemyPrefab)
+        GameObject icePrefab, GameObject dummyPrefab)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -638,17 +712,8 @@ public static class SideActionSetupTool
         InstantiateAt(dummyPrefab, new Vector3(20f, 0.7f, 0f));
         InstantiateAt(dummyPrefab, new Vector3(24f, 3.2f, 0f)); // 高台上
 
-        // ---- 布娃娃敵人（會巡邏 / 追擊 / 踢擊 / 跳躍，被打死會癱軟在地）----
-        // 根物件原點 = 腳底，放在地面上方一點點避免出生時卡進地形
-        if (ragdollEnemyPrefab != null)
-        {
-            InstantiateAt(ragdollEnemyPrefab, new Vector3(-6.5f, 0.08f, 0f)); // 左側平地（會先發現玩家）
-            InstantiateAt(ragdollEnemyPrefab, new Vector3(18.5f, 0.08f, 0f)); // 右側平地
-        }
-        else
-        {
-            Debug.LogWarning("[SideActionSetupTool] 取得不到布娃娃敵人 Prefab，範例場景不會放置敵人。");
-        }
+        // ---- 布娃娃敵人：本工具不放置 ----
+        // 要放 Ragdoll 敵人請開 Tools → SideAction → Ragdoll 放置工具，自己選位置與數量。
 
         // ---- 玩家 ----
         var playerGo = InstantiateAt(playerPrefab, new Vector3(-12f, 1f, 0f));

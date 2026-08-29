@@ -29,7 +29,8 @@ using UnityEngine.SceneManagement;
 /// 使用方式：
 ///   Unity 選單 → Tools → SideAction → 彈力球與球池 (Bouncy Ball Pit Setup) 開啟本視窗，
 ///   在視窗內按「生成球池測試場景」即可（缺少的 Prefab / 設定表會一併補齊）。
-///   Unity 選單 → Tools → SideAction → 在目前場景放置一顆彈力球 (Place Bouncy Ball in Current Scene)
+///   要把球一顆一顆放進自己的場景：Tools → SideAction → 場景物件放置工具
+///   （本工具已不再提供「在目前場景放置一顆彈力球」的選單，改由放置工具統一處理）。
 ///
 /// 調參：球的手感全部在 BouncyBallConfig.asset 上調（Play 中改也會即時生效，呼叫 BouncyBall2D.ApplyConfig）；
 ///       單顆球要不一樣，就用該球 BouncyBall2D 上的「個別覆寫」欄位。
@@ -190,8 +191,9 @@ public class BouncyBallSetupTool : EditorWindow
             BuildBallPitScene();
 
         EditorGUILayout.Space();
-        if (GUILayout.Button("在目前場景放置一顆彈力球"))
-            PlaceBallInCurrentScene();
+        if (GUILayout.Button(new GUIContent("開啟場景物件放置工具（自己把球放進場景）",
+            "放置動作統一由 Tools → SideAction → 場景物件放置工具 處理，可指定位置、數量與貼齊地面。")))
+            SceneObjectPlacementWindow.OpenFor(BallPrefabPath);
 
         if (GUILayout.Button("重設參數設定表為預設值"))
             ResetConfigWithDialog();
@@ -206,44 +208,17 @@ public class BouncyBallSetupTool : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    [MenuItem("Tools/SideAction/在目前場景放置一顆彈力球 (Place Bouncy Ball in Current Scene)")]
-    public static void PlaceBallInCurrentScene()
+    /// <summary>彈力球 Prefab 的資產路徑（供場景物件放置工具顯示 / 載入）。</summary>
+    public static string BallPrefabAssetPath => BallPrefabPath;
+
+    /// <summary>
+    /// 載入既有的彈力球 Prefab，不存在時就產生一份（連同設定表、物理材質、Layer 與玩家地面判定）。
+    /// 不跳對話框，供 SceneObjectPlacementWindow 等其他 Editor 工具重用。
+    /// </summary>
+    public static GameObject EnsureBallPrefab()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BallPrefabPath);
-        if (prefab == null)
-        {
-            if (!EditorUtility.DisplayDialog("彈力球",
-                "還沒有 " + BallPrefabPath + "。\n要現在產生嗎？", "產生", "取消")) return;
-
-            prefab = GenerateBallAssets(null, true);
-            if (prefab == null)
-            {
-                Debug.LogWarning("[BouncyBallSetupTool] 彈力球 Prefab 產生失敗，無法放置到場景：" + BallPrefabPath);
-                return;
-            }
-        }
-
-        Scene scene = SceneManager.GetActiveScene();
-        if (!scene.IsValid())
-        {
-            EditorUtility.DisplayDialog("彈力球", "找不到已開啟的場景，請先開啟要放置的場景再執行。", "OK");
-            return;
-        }
-
-        // 放在 Scene 視窗目前看的位置（沒有 Scene 視窗時放在原點），z 一律歸零
-        Vector3 position = Vector3.zero;
-        var view = SceneView.lastActiveSceneView;
-        if (view != null) position = view.pivot;
-        position.z = 0f;
-
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        instance.transform.position = position;
-        Undo.RegisterCreatedObjectUndo(instance, "Place BouncyBall");
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        Selection.activeGameObject = instance;
-
-        Debug.Log("[BouncyBallSetupTool] 已在 " + position + " 放置一顆彈力球。場景記得存檔。");
+        return prefab != null ? prefab : GenerateBallAssets(null, true);
     }
 
     #endregion

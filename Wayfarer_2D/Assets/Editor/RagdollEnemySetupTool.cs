@@ -1,19 +1,23 @@
+using System.Collections.Generic;
 using Assets.Scripts.SideAction;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 一鍵產生「布娃娃火柴人敵人」的 Prefab 與參數資產，共兩種變體（同一具骨架、同一套 AI，只差在參數設定表）。
+/// 「布娃娃火柴人敵人」的骨架建構函式庫（Prefab 與參數資產），共兩種變體
+/// （同一具骨架、同一套 AI，只差在配色與參數設定表）。
 /// 此工具是由 A_Good_Ink 使用 AI 生成的工具。
 ///
-/// 使用方式：
-///   Unity 選單 → Tools → SideAction → 生成 Ragdoll 敵人 (Generate Ragdoll Enemy Prefab + Config)
-///   Unity 選單 → Tools → SideAction → 生成 Ragdoll 行走敵人 (Generate Walking Ragdoll Enemy)
-///   Unity 選單 → Tools → SideAction → 在目前場景放置 Ragdoll 敵人 (Place Ragdoll Enemy in Current Scene)
-///   Unity 選單 → Tools → SideAction → 在目前場景放置 Ragdoll 行走敵人 (Place Walking Ragdoll Enemy in Current Scene)
-///   Unity 選單 → Tools → SideAction → 重設 Ragdoll 敵人參數為預設值 (Reset Ragdoll Enemy Configs)
+/// 本檔「沒有」任何選單項目 —— 不會有工具自動產生或自動放置 Ragdoll。
+/// 所有操作都改由使用者自己在工具視窗操作：
+///   Unity 選單 → Tools → SideAction → Ragdoll 放置工具 (Ragdoll Placement Window)
+///   （視窗實作在 Assets/Editor/RagdollPlacementWindow.cs）
+///
+/// 本類別只提供給該視窗（與其他 Editor 工具）呼叫的公開 API：
+///   Variants / GetVariant()              取得變體定義（Zombie 殭屍拖行、Walker 正常行走）
+///   LoadPrefab() / LoadConfig()          載入既有產出（不存在時回傳 null，不會自動產生）
+///   BuildPrefab() / EnsurePrefab()       產生 / 更新骨架 Prefab（由使用者按下按鈕才會執行）
+///   ResetConfig()                        把參數設定表還原成本檔封存的預設值
 ///
 /// 產出：
 ///   Assets/Prefabs/SideAction/RagdollEnemy.prefab   ＋ Assets/Data/SideAction/RagdollEnemyConfig.asset
@@ -29,8 +33,8 @@ using UnityEngine.SceneManagement;
 /// 行為（兩者共用）：會巡邏、發現玩家後追擊、進入距離後踢擊，遇障礙或玩家在高處會跳躍；沒有蹲下動作。
 ///       全身動作由關節扭力驅動（不是播動畫），所以帶慣性、會晃會甩；死亡後全身癱軟在地板上。
 ///
-/// 參數預設值封存在本檔的 ApplyZombiePreset / ApplyWalkerPreset —— 場上調壞了可用
-/// 「重設 Ragdoll 敵人參數為預設值」一鍵還原兩種手感。
+/// 參數預設值封存在本檔的 ApplyZombiePreset / ApplyWalkerPreset —— 場上調壞了可在工具視窗按
+/// 「重設參數為預設值」一鍵還原兩種手感。
 ///
 /// 可重複執行：會覆蓋更新既有產出（GUID 不變，引用不會斷）；已存在的參數設定表不會被覆蓋（保留使用者調參）。
 /// </summary>
@@ -107,17 +111,25 @@ public static class RagdollEnemySetupTool
     #region 敵人變體定義
 
     /// <summary>一種敵人變體：骨架完全相同，只差在配色與參數設定表（含步態模式）。</summary>
-    private class EnemyVariant
+    public class EnemyVariant
     {
-        public string displayName;   // 對話框顯示用
+        public string displayName;   // 工具視窗 / 對話框顯示用
         public string rootName;      // Prefab 根物件名稱
         public string prefabPath;
         public string configPath;
         public Color frontColor;
         public Color backColor;
         public Color coreColor;
-        public bool isWalkGait;      // 只影響對話框說明文字，實際步態以參數設定表為準
+        public bool isWalkGait;      // 只影響說明文字，實際步態以參數設定表為準
         public System.Action<RagdollEnemyConfigData> applyPreset; // 建立 / 重設時套用的預設值
+
+        /// <summary>工具視窗用的一段手感說明（不會影響任何資料）。</summary>
+        public string Description => isWalkGait
+            ? "步態 Walk：支撐腳踩住地面不打滑、膝蓋會伸直、骨盆隨步伐起伏。\n" +
+              "走相不對就調 strideLength（步幅）、stanceRatio（支撐相比例）、\n" +
+              "stepHeight（抬腳高度）、bodyBobAmount（重心起伏）。"
+            : "步態 Zombie：腿只做正弦擺盪、膝蓋永遠半彎，會滑步的拖行感。\n" +
+              "手感調整都在參數設定表，鬆散度看 limbStiffnessScale。";
     }
 
     private static readonly EnemyVariant Zombie = new EnemyVariant
@@ -145,6 +157,18 @@ public static class RagdollEnemySetupTool
         isWalkGait = true,
         applyPreset = ApplyWalkerPreset,
     };
+
+    private static readonly EnemyVariant[] AllVariants = { Zombie, Walker };
+
+    /// <summary>所有可用的敵人變體（給工具視窗列表用）。</summary>
+    public static IReadOnlyList<EnemyVariant> Variants => AllVariants;
+
+    /// <summary>依索引取得變體；索引超出範圍時回傳第一個（防呆，不會回傳 null）。</summary>
+    public static EnemyVariant GetVariant(int index)
+    {
+        if (index < 0 || index >= AllVariants.Length) return AllVariants[0];
+        return AllVariants[index];
+    }
 
     #endregion
 
@@ -282,51 +306,20 @@ public static class RagdollEnemySetupTool
 
     #endregion
 
-    #region 選單
+    #region 公開 API（供工具視窗呼叫；本檔不提供任何選單項目）
 
-    [MenuItem("Tools/SideAction/生成 Ragdoll 敵人 (Generate Ragdoll Enemy Prefab + Config)")]
-    public static void Generate()
+    /// <summary>
+    /// 把單一變體的參數設定表還原成本檔封存的預設值（資產不存在時建立一份）。
+    /// 不跳對話框、不存檔，呼叫端自行負責 UI 與 AssetDatabase.SaveAssets()。
+    /// </summary>
+    public static bool ResetConfig(EnemyVariant variant)
     {
-        GenerateVariant(Zombie);
-    }
+        if (variant == null)
+        {
+            Debug.LogWarning("[RagdollEnemySetupTool] 重設參數失敗：沒有指定敵人變體。");
+            return false;
+        }
 
-    [MenuItem("Tools/SideAction/生成 Ragdoll 行走敵人 (Generate Walking Ragdoll Enemy)")]
-    public static void GenerateWalker()
-    {
-        GenerateVariant(Walker);
-    }
-
-    [MenuItem("Tools/SideAction/在目前場景放置 Ragdoll 敵人 (Place Ragdoll Enemy in Current Scene)")]
-    public static void PlaceInScene()
-    {
-        PlaceVariantInScene(Zombie);
-    }
-
-    [MenuItem("Tools/SideAction/在目前場景放置 Ragdoll 行走敵人 (Place Walking Ragdoll Enemy in Current Scene)")]
-    public static void PlaceWalkerInScene()
-    {
-        PlaceVariantInScene(Walker);
-    }
-
-    [MenuItem("Tools/SideAction/重設 Ragdoll 敵人參數為預設值 (Reset Ragdoll Enemy Configs)")]
-    public static void ResetConfigs()
-    {
-        if (!EditorUtility.DisplayDialog("重設 Ragdoll 敵人參數",
-            "會把下列兩份參數設定表還原成程式碼裡封存的預設值，你目前的調參會消失：\n\n" +
-            ConfigPath + "（殭屍拖行）\n" +
-            WalkerConfigPath + "（正常行走）\n\n確定要還原嗎？", "還原", "取消")) return;
-
-        int count = 0;
-        count += ResetConfig(Zombie) ? 1 : 0;
-        count += ResetConfig(Walker) ? 1 : 0;
-
-        AssetDatabase.SaveAssets();
-        EditorUtility.DisplayDialog("重設 Ragdoll 敵人參數", "已還原 " + count + " 份參數設定表。", "OK");
-    }
-
-    /// <summary>把單一變體的參數設定表還原成封存的預設值（資產不存在時建立一份）。</summary>
-    private static bool ResetConfig(EnemyVariant variant)
-    {
         SideActionSetupTool.EnsureFolder(DataDir);
 
         var config = AssetDatabase.LoadAssetAtPath<RagdollEnemyConfigData>(variant.configPath);
@@ -343,53 +336,44 @@ public static class RagdollEnemySetupTool
         return true;
     }
 
+    /// <summary>載入既有的骨架 Prefab；不存在時回傳 null（不會自動產生）。</summary>
+    public static GameObject LoadPrefab(EnemyVariant variant)
+    {
+        if (variant == null) return null;
+        return AssetDatabase.LoadAssetAtPath<GameObject>(variant.prefabPath);
+    }
+
+    /// <summary>載入既有的參數設定表；不存在時回傳 null（不會自動產生）。</summary>
+    public static RagdollEnemyConfigData LoadConfig(EnemyVariant variant)
+    {
+        if (variant == null) return null;
+        return AssetDatabase.LoadAssetAtPath<RagdollEnemyConfigData>(variant.configPath);
+    }
+
+    /// <summary>
+    /// 產生 / 更新指定變體的骨架 Prefab 與參數資產（存回同一路徑，GUID 不變）。
+    /// 不跳對話框，由呼叫端（工具視窗）決定要不要提示使用者。
+    /// </summary>
+    public static GameObject BuildPrefab(EnemyVariant variant)
+    {
+        if (variant == null)
+        {
+            Debug.LogWarning("[RagdollEnemySetupTool] 產生 Prefab 失敗：沒有指定敵人變體。");
+            return null;
+        }
+        return BuildEnemyPrefab(variant);
+    }
+
+    /// <summary>載入既有的骨架 Prefab，不存在時才產生一份（不跳對話框）。</summary>
+    public static GameObject EnsurePrefab(EnemyVariant variant)
+    {
+        var prefab = LoadPrefab(variant);
+        return prefab != null ? prefab : BuildPrefab(variant);
+    }
+
     #endregion
 
     #region 產生流程
-
-    /// <summary>產生指定變體並跳出結果對話框。</summary>
-    private static void GenerateVariant(EnemyVariant variant)
-    {
-        GameObject prefab = BuildEnemyPrefab(variant);
-        if (prefab != null) Selection.activeObject = prefab;
-
-        bool isWalker = variant.isWalkGait;
-        EditorUtility.DisplayDialog(variant.displayName,
-            "產生完成！\n\n" +
-            "Prefab：" + variant.prefabPath + "\n" +
-            "參數設定表：" + variant.configPath + "\n\n" +
-            "放進場景：Tools → SideAction → 在目前場景放置" +
-            (isWalker ? " Ragdoll 行走敵人" : " Ragdoll 敵人") + "\n" +
-            "（或直接把 Prefab 拖進場景，原點對齊地面即可）\n\n" +
-            "行為：巡邏 → 發現玩家追擊 → 近距離踢擊，遇障礙 / 玩家在高處會跳；\n" +
-            "被打會東倒西歪，死亡後全身癱軟在地板上。\n\n" +
-            (isWalker
-                ? "步態：Walk —— 支撐腳踩住地面不打滑、膝蓋會伸直、骨盆隨步伐起伏。\n" +
-                  "走相不對就調 strideLength（步幅）、stanceRatio（支撐相比例）、\n" +
-                  "stepHeight（抬腳高度）、bodyBobAmount（重心起伏）。"
-                : "步態：Zombie —— 腿只做正弦擺盪、膝蓋永遠半彎，會滑步的拖行感。\n" +
-                  "手感調整都在參數設定表，鬆散度看 limbStiffnessScale。"), "OK");
-    }
-
-    /// <summary>
-    /// 載入既有的敵人 Prefab，不存在時就產生一份（不跳對話框）。
-    /// 供 SideActionSetupTool 建立範例場景時重用。
-    /// </summary>
-    public static GameObject EnsureEnemyPrefab()
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        return prefab != null ? prefab : BuildEnemyPrefab(Zombie);
-    }
-
-    /// <summary>
-    /// 載入既有的行走敵人 Prefab，不存在時就產生一份（不跳對話框）。
-    /// 供其他工具 / 場景生成流程重用。
-    /// </summary>
-    public static GameObject EnsureWalkerPrefab()
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WalkerPrefabPath);
-        return prefab != null ? prefab : BuildEnemyPrefab(Walker);
-    }
 
     /// <summary>實際產生流程（資料夾 / Layer / 參數資產 / Prefab），存回同一路徑，GUID 不變。</summary>
     private static GameObject BuildEnemyPrefab(EnemyVariant variant)
@@ -407,48 +391,6 @@ public static class RagdollEnemySetupTool
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         return prefab;
-    }
-
-    /// <summary>把指定變體放進目前場景（放在 Scene 視窗看的位置）。</summary>
-    private static void PlaceVariantInScene(EnemyVariant variant)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(variant.prefabPath);
-        if (prefab == null)
-        {
-            if (!EditorUtility.DisplayDialog(variant.displayName,
-                "還沒有 " + variant.prefabPath + "。\n要現在產生嗎？", "產生", "取消")) return;
-
-            GenerateVariant(variant);
-            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(variant.prefabPath);
-            if (prefab == null)
-            {
-                Debug.LogWarning("[RagdollEnemySetupTool] Prefab 產生失敗，無法放置到場景：" + variant.prefabPath);
-                return;
-            }
-        }
-
-        Scene scene = SceneManager.GetActiveScene();
-        if (!scene.IsValid())
-        {
-            EditorUtility.DisplayDialog(variant.displayName, "找不到已開啟的場景，請先開啟要放置的場景再執行。", "OK");
-            return;
-        }
-
-        // 放在 Scene 視窗目前看的位置（沒有 Scene 視窗時放在原點），z 一律歸零
-        Vector3 position = Vector3.zero;
-        var view = SceneView.lastActiveSceneView;
-        if (view != null) position = view.pivot;
-        position.z = 0f;
-
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        instance.transform.position = position;
-        Undo.RegisterCreatedObjectUndo(instance, "Place " + variant.rootName);
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        Selection.activeGameObject = instance;
-
-        Debug.Log("[RagdollEnemySetupTool] 已在 " + position + " 放置 " + variant.displayName +
-            "（根物件原點 = 腳底，請對齊地面）。場景記得存檔。");
     }
 
     #endregion

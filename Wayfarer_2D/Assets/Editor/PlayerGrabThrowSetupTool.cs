@@ -13,7 +13,10 @@ using UnityEngine;
 ///               PlayerThrow 的 grabThrow（手上有東西時投擲鍵改成丟出手上的東西）。
 ///   - 在 Assets/Prefabs/SideAction/BouncyBall.prefab 補上 Grabbable2D（球才抓得起來）。
 ///
-/// 使用方式：Unity 選單 → Tools → SideAction → 設定玩家抓取與丟出 (Setup Player Grab Throw)
+/// 本檔「沒有」任何選單項目 —— 玩家操作相關的設定全部集中在
+///   Unity 選單 → Tools → SideAction → 角色操作設定工具 (Player Control Setup Window)
+///   （視窗實作在 Assets/Editor/PlayerControlSetupWindow.cs）
+/// 本類別只提供該視窗與 SideActionSetupTool 呼叫的 Apply()、EnsureConfigDefaults()、EnsureGrabbable()。
 /// 操作：空手按 E 或 Z 抓起身邊的球 → 再按一次朝面向斜上方丟出去；
 ///       抓著時按住 S / ↓ 再按抓取鍵 = 輕輕放下；投擲鍵（K / C）也會丟出手上的東西。
 ///
@@ -22,71 +25,12 @@ using UnityEngine;
 /// </summary>
 public static class PlayerGrabThrowSetupTool
 {
-    private const string PlayerPrefabPath = "Assets/Prefabs/SideAction/Player.prefab";
-    private const string BallPrefabPath = "Assets/Prefabs/SideAction/BouncyBall.prefab";
-    private const string ConfigPath = "Assets/Data/SideAction/PlayerConfig.asset";
-
     private const string HoldPointName = "HoldPoint";             // 站立時的手部位置
     private const string HoldPointCrouchName = "HoldPointCrouch"; // 趴下時的手部位置
 
     // 手部位置：站立在身前胸口高度，趴下時放低一點（都在腳底偵測框之上，不會被誤判成地板）
     private static readonly Vector3 HoldPointLocalPos = new Vector3(0.55f, 0.35f, 0f);
     private static readonly Vector3 HoldPointCrouchLocalPos = new Vector3(0.55f, -0.05f, 0f);
-
-    [MenuItem("Tools/SideAction/設定玩家抓取與丟出 (Setup Player Grab Throw)")]
-    public static void Setup()
-    {
-        var config = AssetDatabase.LoadAssetAtPath<PlayerConfigData>(ConfigPath);
-        if (config == null)
-        {
-            EditorUtility.DisplayDialog("玩家抓取與丟出",
-                "找不到玩家參數設定表：" + ConfigPath + "\n\n" +
-                "請先執行 Tools → SideAction → Generate Side Action Sample 產生設定表後再試。", "OK");
-            return;
-        }
-
-        var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
-        if (root == null)
-        {
-            EditorUtility.DisplayDialog("玩家抓取與丟出",
-                "找不到 Player Prefab：" + PlayerPrefabPath + "\n\n" +
-                "請先執行 Tools → SideAction → Generate Side Action Sample 產生玩家 Prefab 後再試。", "OK");
-            return;
-        }
-
-        EnsureConfigDefaults(config);
-
-        try
-        {
-            Apply(root, config);
-            PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
-
-        bool ballPatched = EnsureGrabbable(BallPrefabPath);
-
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-
-        EditorUtility.DisplayDialog("玩家抓取與丟出",
-            "設定完成！\n\n" +
-            "已套用到：" + PlayerPrefabPath + "\n" +
-            "　- PlayerGrabThrow（抓取判定 + 跟手 + 丟出）\n" +
-            "　- 子物件 " + HoldPointName + " / " + HoldPointCrouchName + "（手部位置，可自行拖曳定位）\n\n" +
-            (ballPatched
-                ? "彈力球已補上 Grabbable2D（可被抓起）：" + BallPrefabPath + "\n\n"
-                : "找不到彈力球 Prefab（" + BallPrefabPath + "），\n" +
-                  "可先執行 Tools → SideAction → 彈力球與球池 產生；\n" +
-                  "其他想被抓的物件請自行掛上 Grabbable2D。\n\n") +
-            "操作：空手按 " + config.grabKey + " 或 " + config.grabKeyAlt + " 抓起身邊的球，\n" +
-            "　　　再按一次朝面向斜上方丟出去（投擲鍵 " + config.throwKey + " 也可以丟）。\n" +
-            "　　　抓著時按住 " + config.crouchKey + " 再按抓取鍵 = 輕輕放下。\n\n" +
-            "抓取範圍、丟出速度與角度在 " + ConfigPath + " 的「抓取與丟出」區塊調整；\n" +
-            "選取場景中的玩家可看到手部位置與抓取範圍的 Gizmo 預覽。", "OK");
-    }
 
     /// <summary>
     /// 把抓取與丟出所需的組件與引用補到玩家物件上（Prefab 內容或場景實例皆可）。
@@ -138,9 +82,9 @@ public static class PlayerGrabThrowSetupTool
     /// 補上「抓取與丟出」區塊的可用預設值。
     /// 舊的設定表資產是在這些欄位存在之前存下來的，某些情況下會被讀成 0 / KeyCode.None
     /// （半徑 0 = 什麼都抓不到、按鍵 None = 按不出來），這裡只補「明顯無效」的欄位，
-    /// 使用者調過的數值一律不動。
+    /// 使用者調過的數值一律不動。供工具視窗在套用抓取與丟出之前呼叫。
     /// </summary>
-    private static void EnsureConfigDefaults(PlayerConfigData config)
+    public static void EnsureConfigDefaults(PlayerConfigData config)
     {
         if (config == null) return;
 

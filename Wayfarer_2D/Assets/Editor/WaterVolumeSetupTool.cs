@@ -21,7 +21,8 @@ using UnityEngine.SceneManagement;
 /// 使用方式：
 ///   Unity 選單 → Tools → SideAction → 水域 (Water Volume Setup) 開啟本視窗，
 ///   在視窗內按「生成示範水池場景」即可（缺少的 Prefab / 設定表會一併補齊）。
-///   Unity 選單 → Tools → SideAction → 在目前場景放置一池水 (Place Water in Current Scene)
+///   要在自己的場景挖一池水：Tools → SideAction → 場景物件放置工具
+///   （本工具已不再提供「在目前場景放置一池水」的選單，改由放置工具統一處理，且可直接指定水池尺寸）。
 ///
 /// 調參：水感全部在 WaterConfig.asset 上調（Play 中改也會即時反映到外觀，浮力數值下一個物理步生效）；
 ///       想放大 / 縮小某一池水，直接改該水域物件上的 BoxCollider2D 尺寸即可（外觀會自動跟著撐滿）。
@@ -146,8 +147,9 @@ public class WaterVolumeSetupTool : EditorWindow
             BuildWaterScene();
 
         EditorGUILayout.Space();
-        if (GUILayout.Button("在目前場景放置一池水"))
-            PlaceWaterInCurrentScene();
+        if (GUILayout.Button(new GUIContent("開啟場景物件放置工具（自己把水放進場景）",
+            "放置動作統一由 Tools → SideAction → 場景物件放置工具 處理，可直接指定水池尺寸與位置。")))
+            SceneObjectPlacementWindow.OpenFor(WaterPrefabPath);
 
         if (GUILayout.Button("重設參數設定表為預設值"))
             ResetConfigWithDialog();
@@ -162,43 +164,17 @@ public class WaterVolumeSetupTool : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    [MenuItem("Tools/SideAction/在目前場景放置一池水 (Place Water in Current Scene)")]
-    public static void PlaceWaterInCurrentScene()
+    /// <summary>水域 Prefab 的資產路徑（供場景物件放置工具顯示 / 載入）。</summary>
+    public static string WaterPrefabAssetPath => WaterPrefabPath;
+
+    /// <summary>
+    /// 載入既有的水域 Prefab，不存在時就產生一份（連同設定表與 Water Layer）。
+    /// 不跳對話框，供 SceneObjectPlacementWindow 等其他 Editor 工具重用。
+    /// </summary>
+    public static GameObject EnsureWaterPrefab()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WaterPrefabPath);
-        if (prefab == null)
-        {
-            if (!EditorUtility.DisplayDialog("水域",
-                "還沒有 " + WaterPrefabPath + "。\n要現在產生嗎？", "產生", "取消")) return;
-
-            prefab = GenerateWaterAssets(null);
-            if (prefab == null)
-            {
-                Debug.LogWarning("[WaterVolumeSetupTool] 水域 Prefab 產生失敗，無法放置到場景：" + WaterPrefabPath);
-                return;
-            }
-        }
-
-        Scene scene = SceneManager.GetActiveScene();
-        if (!scene.IsValid())
-        {
-            EditorUtility.DisplayDialog("水域", "找不到已開啟的場景，請先開啟要放置的場景再執行。", "OK");
-            return;
-        }
-
-        Vector3 position = Vector3.zero;
-        var view = SceneView.lastActiveSceneView;
-        if (view != null) position = view.pivot;
-        position.z = 0f;
-
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        instance.transform.position = position;
-        Undo.RegisterCreatedObjectUndo(instance, "Place Water");
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        Selection.activeGameObject = instance;
-
-        Debug.Log("[WaterVolumeSetupTool] 已在 " + position + " 放置一池水。可調整它的 BoxCollider2D 尺寸決定水池大小。場景記得存檔。");
+        return prefab != null ? prefab : GenerateWaterAssets(null);
     }
 
     #endregion
