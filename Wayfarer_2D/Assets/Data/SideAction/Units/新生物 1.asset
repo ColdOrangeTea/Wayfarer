@@ -1,0 +1,284 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ee797d5a8c7d99478aa3c87366e7974, type: 3}
+  m_Name: "\u65B0\u751F\u7269 1"
+  m_EditorClassIdentifier: 
+  displayName: "\u65B0\u751F\u7269"
+  kind: 0
+  faction: 0
+  designNote: 
+  icon: {fileID: 0}
+  visualHeight: 1.7
+  bodySize: {x: 0.55, y: 1.55}
+  spriteFacesRight: 1
+  animationMode: 0
+  locomotion: 0
+  walkSpeed: 1.6
+  chaseSpeed: 3
+  acceleration: 26
+  gravityScale: 3.5
+  maxFallSpeed: 18
+  jumpSpeed: 9
+  airControl: 0.35
+  patrolRange: 4
+  chaseStopDistance: 1.2
+  preferredDistance: 4.5
+  followDistance: 2.5
+  stopAtEdge: 1
+  edgeProbeForward: 0.3
+  edgeProbeDepth: 0.7
+  wallProbeDistance: 0.18
+  flyVerticalSpeed: 3
+  hoverHeightOffset: 2.2
+  hoverAmplitude: 0.25
+  hoverFrequency: 0.8
+  hopInterval: 0.9
+  hopForwardSpeed: 3.5
+  maxHp: 4
+  invincible: 0
+  staggerTime: 0.28
+  damageInterruptsAbility: 1
+  hurtInvincibleTime: 0.15
+  corpseLinearDrag: 6
+  corpseDestroyDelay: 4
+  detectRange: 8
+  loseRange: 11
+  verticalDetectRange: 3.2
+  requireFacingToDetect: 0
+  requireLineOfSight: 0
+  targetTag: 
+  animationClips:
+  - clipName: Idle
+    frames: []
+    frameRate: 10
+    loop: 1
+    holdLastFrame: 1
+  - clipName: Walk
+    frames: []
+    frameRate: 10
+    loop: 1
+    holdLastFrame: 1
+  - clipName: Hurt
+    frames: []
+    frameRate: 10
+    loop: 0
+    holdLastFrame: 1
+  - clipName: Dead
+    frames: []
+    frameRate: 10
+    loop: 0
+    holdLastFrame: 1
+  - clipName: Attack_Anticipate
+    frames: []
+    frameRate: 10
+    loop: 0
+    holdLastFrame: 1
+  - clipName: Attack_Lunge
+    frames: []
+    frameRate: 10
+    loop: 0
+    holdLastFrame: 1
+  - clipName: Attack_Recover
+    frames: []
+    frameRate: 10
+    loop: 0
+    holdLastFrame: 1
+  defaultClipName: Idle
+  states:
+  - stateName: Idle
+    behaviour: 0
+    clipName: Idle
+    durationSource: 2
+    duration: 1
+    moveSpeedScale: 1
+    faceTarget: 1
+    lockFacing: 0
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions:
+    - condition: 3
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Chase
+    - condition: 2
+      value: 1.2
+      abilityName: 
+      invert: 0
+      targetStateName: Patrol
+    editorColor: {r: 0.55, g: 0.6, b: 0.7, a: 1}
+  - stateName: Patrol
+    behaviour: 1
+    clipName: Walk
+    durationSource: 2
+    duration: 1
+    moveSpeedScale: 1
+    faceTarget: 0
+    lockFacing: 0
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions:
+    - condition: 3
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Chase
+    - condition: 2
+      value: 4
+      abilityName: 
+      invert: 0
+      targetStateName: Idle
+    editorColor: {r: 0.55, g: 0.6, b: 0.7, a: 1}
+  - stateName: Chase
+    behaviour: 2
+    clipName: Walk
+    durationSource: 2
+    duration: 1
+    moveSpeedScale: 1
+    faceTarget: 1
+    lockFacing: 0
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions:
+    - condition: 7
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Attack
+    - condition: 4
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Idle
+    editorColor: {r: 0.35, g: 0.7, b: 0.9, a: 1}
+  - stateName: Attack
+    behaviour: 6
+    clipName: 
+    durationSource: 2
+    duration: 1
+    moveSpeedScale: 1
+    faceTarget: 0
+    lockFacing: 1
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions:
+    - condition: 1
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Chase
+    editorColor: {r: 0.92, g: 0.45, b: 0.32, a: 1}
+  - stateName: Hurt
+    behaviour: 7
+    clipName: Hurt
+    durationSource: 0
+    duration: 0.28
+    moveSpeedScale: 1
+    faceTarget: 1
+    lockFacing: 0
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions:
+    - condition: 1
+      value: 0
+      abilityName: 
+      invert: 0
+      targetStateName: Chase
+    editorColor: {r: 0.85, g: 0.75, b: 0.3, a: 1}
+  - stateName: Dead
+    behaviour: 8
+    clipName: Dead
+    durationSource: 2
+    duration: 1
+    moveSpeedScale: 1
+    faceTarget: 1
+    lockFacing: 0
+    invulnerable: 0
+    abilityName: 
+    pickAbilityFromPhase: 1
+    transitions: []
+    editorColor: {r: 0.45, g: 0.45, b: 0.5, a: 1}
+  entryStateName: Idle
+  hurtStateName: Hurt
+  deathStateName: Dead
+  abilities:
+  - abilityName: Slash
+    kind: 0
+    availability: 0
+    unlockConditionId: 
+    minRange: 0
+    maxRange: 1.9
+    verticalRange: 1.3
+    cooldown: 1.5
+    initialCooldown: 0.6
+    requireGrounded: 1
+    requireLineOfSight: 0
+    weight: 1
+    windup:
+      clipName: Attack_Anticipate
+      durationSource: 0
+      duration: 0.22
+      move: 0
+      moveSpeed: 0
+      leapUpSpeed: 7
+    active:
+      clipName: Attack_Lunge
+      durationSource: 0
+      duration: 0.2
+      move: 2
+      moveSpeed: 8.5
+      leapUpSpeed: 7
+    recover:
+      clipName: Attack_Recover
+      durationSource: 0
+      duration: 0.35
+      move: 0
+      moveSpeed: 0
+      leapUpSpeed: 7
+    faceTargetOnStart: 1
+    lockFacingDuringAbility: 1
+    interruptible: 1
+    dealsDamage: 1
+    hitboxShape: 1
+    hitboxSize: {x: 1.3, y: 1.1}
+    hitboxOffset: {x: 0.9, y: 0.85}
+    hitDelay: 0.04
+    hitDuration: 0.14
+    damage: 1
+    knockbackSpeed: 6
+    knockbackUpSpeed: 3.5
+    multiHit: 0
+    multiHitInterval: 0.25
+    projectilePrefab: {fileID: 0}
+    projectileSpawnOffset: {x: 0.6, y: 1}
+    projectileSpeed: 10
+    projectileUpSpeed: 0
+    projectileCount: 1
+    projectileSpreadAngle: 10
+    projectileInterval: 0.08
+    aimAtTarget: 1
+    summonPrefab: {fileID: 0}
+    summonCount: 1
+    summonOffset: {x: 1.5, y: 0.2}
+    summonSpread: 1.5
+    buffDuration: 5
+    buffMoveMultiplier: 1.3
+    buffDamageMultiplier: 1.3
+    healAmount: 2
+    effectPrefab: {fileID: 0}
+  usePhases: 0
+  phases: []
