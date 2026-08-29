@@ -8,6 +8,8 @@ using UnityEngine;
 /// 位置較低；若未指定趴下出手點，則退回 ThrowPoint 加上 throwCrouchYOffset。
 /// 兩個出手點都是可在場景中拖曳的座標點，並由 Gizmo（選取時）畫出位置方便對位。
 /// 投擲物 Prefab 由序列化欄位置入，可替換為任何掛有 Projectile2D 的 Prefab。
+/// 手上抓著東西時（PlayerGrabThrow），投擲鍵改成把手上的東西丟出去，不會再生成投擲物
+/// （可由設定表的 throwKeyThrowsHeldObject 關閉）。
 /// </summary>
 public class PlayerThrow : MonoBehaviour
 {
@@ -19,6 +21,9 @@ public class PlayerThrow : MonoBehaviour
     [Tooltip("玩家控制器（讀取姿勢與面向）。")]
     [SerializeField] private PlayerController2D controller;
 
+    [Tooltip("能力開關管理器（決定本角色是否能投擲）。留空時自動抓同物件上的 PlayerAbilities；沒有掛則視為可用。")]
+    [SerializeField] private PlayerAbilities abilities;
+
     [Tooltip("站立時的投擲出手點（子物件 ThrowPoint，可在場景中拖曳定位）。")]
     [SerializeField] private Transform throwPoint;
 
@@ -28,10 +33,15 @@ public class PlayerThrow : MonoBehaviour
     [Tooltip("投擲物 Prefab（需掛 Projectile2D）。")]
     [SerializeField] private Projectile2D projectilePrefab;
 
+    [Tooltip("抓取與丟出組件。留空時自動抓同物件上的 PlayerGrabThrow；手上抓著東西時，投擲鍵會改成丟出手上的東西。")]
+    [SerializeField] private PlayerGrabThrow grabThrow;
+
     private float cooldownTimer; // 冷卻倒數
 
     private void Awake()
     {
+        if (grabThrow == null) grabThrow = GetComponent<PlayerGrabThrow>(); // 未指定時自動抓（沒掛抓取組件也能運作）
+        if (abilities == null) abilities = GetComponent<PlayerAbilities>();  // 未指定時自動抓（沒掛則能力全開）
         if (config == null && controller != null) config = controller.Config; // 後備：向控制器借設定表
         if (config == null)
         {
@@ -50,11 +60,20 @@ public class PlayerThrow : MonoBehaviour
     {
         cooldownTimer -= Time.deltaTime;
 
-        if (cooldownTimer <= 0f &&
-            (Input.GetKeyDown(config.throwKey) || Input.GetKeyDown(config.throwKeyAlt)))
+        if (!Input.GetKeyDown(config.throwKey) && !Input.GetKeyDown(config.throwKeyAlt)) return;
+
+        // 手上抓著東西時，投擲鍵改成把手上的東西丟出去（不再生成一顆投擲物）。
+        // 這屬「抓取丟出」能力的動作，由 PlayerGrabThrow 自己的能力開關把關，這裡照原邏輯轉呼叫。
+        if (config.throwKeyThrowsHeldObject && grabThrow != null && grabThrow.IsHolding)
         {
-            Throw();
+            grabThrow.ThrowHeld();
+            return;
         }
+
+        // 生成投擲物屬「投擲」能力：停用時按投擲鍵不會生成投擲物
+        if (abilities != null && !abilities.Has(PlayerAbility.Throw)) return;
+
+        if (cooldownTimer <= 0f) Throw();
     }
 
     /// <summary>朝面向方向投擲一枚投擲物。</summary>

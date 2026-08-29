@@ -3,20 +3,27 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 一鍵產生 2D 橫向動作系統的 Prefabs、玩家參數資產與範例場景。
 /// 此工具是由 A_Good_Ink 使用 AI 生成的工具。
 ///
 /// 使用方式：Unity 選單 → Tools → SideAction → Generate Side Action Sample (Prefabs + Sample Scene)
+/// 另有：Unity 選單 → Tools → SideAction → 攝影機 Prefab 化 (Setup Follow Camera Prefab in Current Scene)
+///       把目前場景的攝影機轉成 Assets/Prefabs/SideAction/FollowCamera.prefab 的實例（保留現有調參與跟隨綁定），
+///       場景內沒有攝影機時則直接放一台新的。
 /// 產出：
 ///   Assets/Prefabs/SideAction/  Player / Projectile / GroundPlatform / OneWayPlatform / IcePlatform / TrainingDummy
+///                               FollowCamera（正交 2D 相機 + AudioListener + CameraFollow2D）
+///                               RagdollEnemy（布娃娃火柴人敵人；骨架由 RagdollEnemySetupTool 產生，缺少時自動補齊）
 ///   Assets/Data/SideAction/     PlayerConfig.asset（玩家參數設定表，已存在時不覆蓋使用者編輯）
 ///                               PlayerFrictionless.physicsMaterial2D（無摩擦力材質，修正貼牆黏住）
-///   Assets/Scenes/SideActionSample.unity（含地形、冰面、單向平台、蹬牆練習柱、訓練假人、攝影機跟隨與操作說明）
+///   Assets/Scenes/SideActionSample.unity（含地形、冰面、單向平台、蹬牆練習柱、訓練假人、布娃娃敵人、攝影機跟隨與操作說明）
 ///   並自動補齊專案 Layer：Ground / OneWayPlatform
-/// 操作：A/D 或 ←→ 移動．Space 跳躍．W/↑ 站立．S/↓ 趴下．J/X 揮砍．K/C 投擲．
+/// 操作：A/D 或 ←→ 移動．Space 跳躍．Shift/L 衝刺．W/↑ 站立．S/↓ 趴下．J/X 揮砍．K/C 投擲．I/V 格檔．
 ///       趴下 + 跳躍 = 在單向平台上向下落．空中貼牆按住方向鍵 = 趴牆（超時滑落）．趴牆 + 跳躍 = 蹬牆跳
+/// 攝影機視野：在 CameraFollow2D 的 viewSize 調整（僅開發用；Editor 的 Play 模式可用 - / = / 滾輪試值，打包後玩家無法調整）
 /// 可重複執行：會覆蓋更新既有產出（GUID 不變，引用不會斷）。
 /// </summary>
 public static class SideActionSetupTool
@@ -26,6 +33,8 @@ public static class SideActionSetupTool
     private const string SceneDir = "Assets/Scenes";
     private const string ScenePath = SceneDir + "/SideActionSample.unity";
     private const string ConfigPath = DataDir + "/PlayerConfig.asset";
+    private const string CameraPrefabPath = PrefabDir + "/FollowCamera.prefab";
+    private const string CameraObjectName = "FollowCamera";
     private const string PhysMatPath = DataDir + "/PlayerFrictionless.physicsMaterial2D";
     private const string IceMatPath = DataDir + "/IceSlippery.physicsMaterial2D";
 
@@ -45,6 +54,11 @@ public static class SideActionSetupTool
     private static readonly Color ProjectileColor = new Color(1.00f, 0.60f, 0.20f);
     private static readonly Color DummyColor = new Color(0.80f, 0.65f, 0.45f);
     private static readonly Color CameraBgColor = new Color(0.09f, 0.10f, 0.13f);
+
+    // 攝影機基準視野（orthographicSize＝畫面高度的一半；越大看到的範圍越廣）
+    private const float CameraViewSize = 12f;
+    private const float CameraMinViewSize = 3f;
+    private const float CameraMaxViewSize = 20f;
 
     [MenuItem("Tools/SideAction/Generate Side Action Sample (Prefabs + Sample Scene)")]
     public static void Generate()
@@ -71,8 +85,11 @@ public static class SideActionSetupTool
         GameObject icePrefab = CreateIcePrefab(iceMaterial, groundLayer);
         GameObject dummyPrefab = CreateDummyPrefab();
 
+        // 布娃娃敵人（骨架與參數由 RagdollEnemySetupTool 負責，這裡只確保它存在並放進場景）
+        GameObject ragdollEnemyPrefab = RagdollEnemySetupTool.EnsureEnemyPrefab();
+
         // ---- 範例場景 ----
-        BuildSampleScene(playerPrefab, groundPrefab, oneWayPrefab, icePrefab, dummyPrefab);
+        BuildSampleScene(playerPrefab, groundPrefab, oneWayPrefab, icePrefab, dummyPrefab, ragdollEnemyPrefab);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -80,16 +97,20 @@ public static class SideActionSetupTool
         EditorUtility.DisplayDialog("Side Action",
             "產生完成！\n\n" +
             "Prefabs：" + PrefabDir + "\n" +
+            "攝影機 Prefab：" + CameraPrefabPath + "\n" +
             "玩家參數設定表：" + ConfigPath + "\n" +
             "範例場景：" + ScenePath + "\n" +
-            "Layer：" + GroundLayerName + " / " + OneWayLayerName + "\n\n" +
-            "按 Play 測試：A/D 或 ←→ 移動．Space 跳躍．W/↑ 站立．S/↓ 趴下．\n" +
-            "J/X 揮砍．K/C 投擲．空中貼牆 = 趴牆．趴牆 + 跳躍 = 蹬牆跳。", "OK");
+            "Layer：" + GroundLayerName + " / " + OneWayLayerName + "\n" +
+            "布娃娃敵人：" + PrefabDir + "/RagdollEnemy.prefab（場景中已放兩隻）\n\n" +
+            "按 Play 測試：A/D 或 ←→ 移動．Space 跳躍．Shift/L 衝刺．W/↑ 站立．S/↓ 趴下．\n" +
+            "J/X 揮砍．K/C 投擲．I/V 按住格檔（擋下正面攻擊會被彈飛）．\n" +
+            "空中貼牆 = 趴牆．趴牆 + 跳躍 = 蹬牆跳。", "OK");
     }
 
     #region 資料夾 / Layer / 參數資產
 
-    private static void EnsureFolder(string path)
+    /// <summary>逐層確認 / 建立資料夾（公開供 SideAction 的其他 Editor 工具重用）。</summary>
+    public static void EnsureFolder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;
         string parent = Path.GetDirectoryName(path).Replace('\\', '/');
@@ -99,9 +120,9 @@ public static class SideActionSetupTool
 
     /// <summary>
     /// 確保專案內存在指定名稱的 Layer；不存在時寫入第一個空的使用者 Layer 欄位（index 8 起）。
-    /// 找不到空欄位時提示並回傳 Default（0）。
+    /// 找不到空欄位時提示並回傳 Default（0）。公開供 SideAction 的其他 Editor 工具重用。
     /// </summary>
-    private static int EnsureLayer(string layerName)
+    public static int EnsureLayer(string layerName)
     {
         var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
         if (assets == null || assets.Length == 0)
@@ -229,9 +250,10 @@ public static class SideActionSetupTool
     }
 
     /// <summary>
-    /// 玩家 Prefab：Rigidbody2D + 膠囊碰撞 + 控制器 / 揮砍 / 投擲，
+    /// 玩家 Prefab：Rigidbody2D + 膠囊碰撞 + 控制器 / 揮砍 / 投擲 / 格檔（含受擊用的 Damageable）/ 抓取丟出，
     /// 子物件：Body（外觀）、GroundCheck（腳底偵測）、SlashHitbox（揮砍判定框）、
-    /// ThrowPoint（站立出手點）、ThrowPointCrouch（趴下出手點）。
+    /// ThrowPoint（站立出手點）、ThrowPointCrouch（趴下出手點）、BlockVisual（格檔護盾片）、
+    /// HoldPoint / HoldPointCrouch（站立 / 趴下的手部位置，抓起來的物件拿在這裡）。
     /// </summary>
     private static GameObject CreatePlayerPrefab(
         PlayerConfigData config, GameObject projectilePrefab, PhysicsMaterial2D frictionless,
@@ -302,6 +324,15 @@ public static class SideActionSetupTool
         throwSO.FindProperty("projectilePrefab").objectReferenceValue =
             projectilePrefab != null ? projectilePrefab.GetComponent<Projectile2D>() : null;
         throwSO.ApplyModifiedPropertiesWithoutUndo();
+
+        // 格檔：Damageable（受擊入口）+ PlayerBlock + BlockVisual 護盾片，由專責工具補齊並綁定引用
+        PlayerBlockSetupTool.Apply(go, config);
+
+        // 抓取與丟出：PlayerGrabThrow + HoldPoint / HoldPointCrouch 手部位置，由專責工具補齊並綁定引用
+        PlayerGrabThrowSetupTool.Apply(go, config);
+
+        // 能力開關：PlayerAbilities（讀取設定表的能力開關，決定本角色可用哪些能力），由專責工具補齊並綁定引用
+        PlayerAbilitySetupTool.Apply(go, config);
 
         return SaveAsPrefab(go, PrefabDir + "/Player.prefab");
     }
@@ -399,11 +430,179 @@ public static class SideActionSetupTool
 
     #endregion
 
+    #region 攝影機 Prefab
+
+    /// <summary>
+    /// 補齊攝影機物件需要的元件（Camera / AudioListener / CameraFollow2D）與 MainCamera 標籤。
+    /// applyDefaults = true 時一併寫入 2D 正交、背景色與視野等預設值（新建攝影機用）；
+    /// false 則只補缺少的部分，保留使用者原本調好的參數（既有場景攝影機 Prefab 化用）。
+    /// </summary>
+    private static void ConfigureFollowCamera(GameObject go, bool applyDefaults)
+    {
+        if (go == null) return;
+
+        go.tag = "MainCamera"; // 內建標籤，Camera.main 才找得到
+
+        var cam = go.GetComponent<Camera>();
+        if (cam == null) cam = go.AddComponent<Camera>();
+        cam.orthographic = true; // 2D 橫向必要設定，一律修正
+        if (applyDefaults)
+        {
+            cam.orthographicSize = CameraViewSize;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = CameraBgColor;
+        }
+
+        if (go.GetComponent<AudioListener>() == null) go.AddComponent<AudioListener>();
+
+        var follow = go.GetComponent<CameraFollow2D>();
+        if (follow == null) follow = go.AddComponent<CameraFollow2D>();
+        if (applyDefaults)
+        {
+            var so = new SerializedObject(follow);
+            so.FindProperty("viewSize").floatValue = CameraViewSize;
+            so.FindProperty("minViewSize").floatValue = CameraMinViewSize;
+            so.FindProperty("maxViewSize").floatValue = CameraMaxViewSize;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>
+    /// 把場景中的攝影機物件存成 FollowCamera.prefab 並讓它成為該 Prefab 的實例。
+    /// 已存在時存回同一路徑（GUID 不變，既有引用不會斷）。
+    /// 對玩家等場景物件的引用無法存進 Prefab，會自動保留成該實例的 override。
+    /// </summary>
+    private static GameObject SaveCameraAsPrefabAndConnect(GameObject cameraGo)
+    {
+        var asset = PrefabUtility.SaveAsPrefabAssetAndConnect(cameraGo, CameraPrefabPath, InteractionMode.AutomatedAction);
+        if (asset == null)
+            Debug.LogWarning("[SideActionSetupTool] 攝影機 Prefab 儲存失敗：" + CameraPrefabPath + "，請確認資料夾權限或 Console 其他錯誤訊息。");
+        return asset;
+    }
+
+    /// <summary>
+    /// 設定攝影機的跟隨目標。Prefab 無法保存對場景物件的引用，
+    /// 因此一律在「存成 Prefab 之後」才綁定，讓它成為該實例的 override。
+    /// </summary>
+    private static void BindCameraFollow(GameObject cameraGo, Transform target, PlayerController2D player)
+    {
+        if (cameraGo == null) return;
+
+        var follow = cameraGo.GetComponent<CameraFollow2D>();
+        if (follow == null)
+        {
+            Debug.LogWarning("[SideActionSetupTool] 攝影機物件「" + cameraGo.name + "」上找不到 CameraFollow2D，略過跟隨目標綁定。");
+            return;
+        }
+
+        var so = new SerializedObject(follow);
+        so.FindProperty("target").objectReferenceValue = target;
+        so.FindProperty("player").objectReferenceValue = player;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>把攝影機的跟隨目標指向玩家。</summary>
+    private static void BindCameraToPlayer(GameObject cameraGo, PlayerController2D player)
+    {
+        BindCameraFollow(cameraGo, player != null ? player.transform : null, player);
+    }
+
+    /// <summary>
+    /// 把目前開啟場景裡的攝影機轉成 FollowCamera Prefab 的實例：
+    /// 沿用該攝影機現有的位置與調參，只補齊缺少的元件；場景內沒有攝影機時新建一台並嘗試綁定場景中的玩家。
+    /// 攝影機已經是此 Prefab 的實例時不重複轉換。
+    /// </summary>
+    [MenuItem("Tools/SideAction/攝影機 Prefab 化 (Setup Follow Camera Prefab in Current Scene)")]
+    public static void SetupFollowCameraPrefabInCurrentScene()
+    {
+        EnsureFolder(PrefabDir);
+
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid())
+        {
+            EditorUtility.DisplayDialog("Side Action", "找不到已開啟的場景，請先開啟要處理的場景再執行。", "OK");
+            return;
+        }
+
+        // 優先找已掛跟隨腳本的攝影機，其次找場景中任何一台相機
+        var follow = Object.FindFirstObjectByType<CameraFollow2D>(FindObjectsInactive.Include);
+        GameObject cameraGo = follow != null ? follow.gameObject : null;
+        if (cameraGo == null)
+        {
+            var anyCam = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            if (anyCam != null) cameraGo = anyCam.gameObject;
+        }
+
+        // 已經是 FollowCamera Prefab 的實例 → 不需再轉換
+        var existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraPrefabPath);
+        if (cameraGo != null && existingPrefab != null &&
+            PrefabUtility.GetCorrespondingObjectFromOriginalSource(cameraGo) == existingPrefab)
+        {
+            Selection.activeGameObject = cameraGo;
+            EditorUtility.DisplayDialog("Side Action",
+                "場景中的攝影機「" + cameraGo.name + "」已經是 Prefab 實例：\n" + CameraPrefabPath + "\n\n未做任何變更。", "OK");
+            return;
+        }
+
+        bool isNewCamera = cameraGo == null;
+        if (isNewCamera)
+        {
+            cameraGo = new GameObject(CameraObjectName);
+            cameraGo.transform.position = new Vector3(0f, 1f, -10f);
+            Undo.RegisterCreatedObjectUndo(cameraGo, "Setup Follow Camera Prefab");
+        }
+        else
+        {
+            Undo.RegisterFullObjectHierarchyUndo(cameraGo, "Setup Follow Camera Prefab");
+            cameraGo.name = CameraObjectName; // 統一命名，與 Prefab 一致
+
+            // 若原本是「其他」Prefab 的實例，先解包才能存成 FollowCamera（前面已排除本 Prefab 的實例）
+            if (PrefabUtility.IsPartOfPrefabInstance(cameraGo))
+                PrefabUtility.UnpackPrefabInstance(cameraGo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        }
+
+        ConfigureFollowCamera(cameraGo, isNewCamera); // 既有攝影機只補缺少的元件，保留原本調參
+
+        // 先記下原本的跟隨綁定（既有設定優先，沒有才自動找場景中的玩家）
+        Transform boundTarget = null;
+        PlayerController2D boundPlayer = null;
+        var boundFollow = cameraGo.GetComponent<CameraFollow2D>();
+        if (boundFollow != null)
+        {
+            var readSO = new SerializedObject(boundFollow);
+            boundTarget = readSO.FindProperty("target").objectReferenceValue as Transform;
+            boundPlayer = readSO.FindProperty("player").objectReferenceValue as PlayerController2D;
+        }
+        if (boundTarget == null)
+        {
+            var player = Object.FindFirstObjectByType<PlayerController2D>(FindObjectsInactive.Include);
+            if (player != null) { boundTarget = player.transform; boundPlayer = player; }
+            else Debug.LogWarning("[SideActionSetupTool] 場景中找不到 PlayerController2D，攝影機的跟隨目標仍為空，請手動指定 CameraFollow2D 的 target。");
+        }
+
+        var asset = SaveCameraAsPrefabAndConnect(cameraGo);
+        if (asset == null) return;
+
+        // 存成 Prefab 後才回寫場景引用（Prefab 資產本身不會保存這些引用）
+        BindCameraFollow(cameraGo, boundTarget, boundPlayer);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Selection.activeGameObject = cameraGo;
+
+        EditorUtility.DisplayDialog("Side Action",
+            (isNewCamera ? "場景中原本沒有攝影機，已新增一台並存成 Prefab：\n" : "已把場景中的攝影機轉成 Prefab 實例：\n") +
+            CameraPrefabPath + "\n\n場景已標記為未儲存，請按 Ctrl + S 儲存場景。", "OK");
+    }
+
+    #endregion
+
     #region 範例場景
 
     private static void BuildSampleScene(
         GameObject playerPrefab, GameObject groundPrefab, GameObject oneWayPrefab,
-        GameObject icePrefab, GameObject dummyPrefab)
+        GameObject icePrefab, GameObject dummyPrefab, GameObject ragdollEnemyPrefab)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -439,30 +638,31 @@ public static class SideActionSetupTool
         InstantiateAt(dummyPrefab, new Vector3(20f, 0.7f, 0f));
         InstantiateAt(dummyPrefab, new Vector3(24f, 3.2f, 0f)); // 高台上
 
-        // ---- 玩家 ----
-        var playerGo = InstantiateAt(playerPrefab, new Vector3(-12f, 1f, 0f));
-
-        // ---- 攝影機（正交 2D + 平滑跟隨）----
-        var cam = Camera.main;
-        if (cam != null)
+        // ---- 布娃娃敵人（會巡邏 / 追擊 / 踢擊 / 跳躍，被打死會癱軟在地）----
+        // 根物件原點 = 腳底，放在地面上方一點點避免出生時卡進地形
+        if (ragdollEnemyPrefab != null)
         {
-            cam.orthographic = true;
-            cam.orthographicSize = 6f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = CameraBgColor;
-            cam.transform.position = playerGo.transform.position + new Vector3(0f, 1f, -10f);
-
-            var follow = cam.gameObject.GetComponent<CameraFollow2D>();
-            if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow2D>();
-            var so = new SerializedObject(follow);
-            so.FindProperty("target").objectReferenceValue = playerGo.transform;
-            so.FindProperty("player").objectReferenceValue = playerGo.GetComponent<PlayerController2D>();
-            so.ApplyModifiedPropertiesWithoutUndo();
+            InstantiateAt(ragdollEnemyPrefab, new Vector3(-6.5f, 0.08f, 0f)); // 左側平地（會先發現玩家）
+            InstantiateAt(ragdollEnemyPrefab, new Vector3(18.5f, 0.08f, 0f)); // 右側平地
         }
         else
         {
-            Debug.LogWarning("[SideActionSetupTool] 場景內找不到 Main Camera，略過攝影機跟隨設定。");
+            Debug.LogWarning("[SideActionSetupTool] 取得不到布娃娃敵人 Prefab，範例場景不會放置敵人。");
         }
+
+        // ---- 玩家 ----
+        var playerGo = InstantiateAt(playerPrefab, new Vector3(-12f, 1f, 0f));
+
+        // ---- 攝影機（正交 2D + 平滑跟隨；存成 FollowCamera Prefab，場景放的是它的實例）----
+        var cam = Camera.main;
+        GameObject cameraGo = cam != null ? cam.gameObject : new GameObject(CameraObjectName);
+        cameraGo.name = CameraObjectName;
+        cameraGo.transform.position = playerGo.transform.position + new Vector3(0f, 1f, -10f);
+        ConfigureFollowCamera(cameraGo, true);
+
+        // 先存成 Prefab 再綁定玩家：對場景物件的引用會保留成這個實例的 override
+        if (SaveCameraAsPrefabAndConnect(cameraGo) != null)
+            BindCameraToPlayer(cameraGo, playerGo.GetComponent<PlayerController2D>());
 
         BuildHintCanvas();
 
@@ -516,9 +716,13 @@ public static class SideActionSetupTool
         tmp.raycastTarget = false;
         tmp.text =
             "A / D 或 ← → 移動　　Space 跳躍　　W / ↑ 站立　　S / ↓ 趴下\n" +
+            "Shift 或 L 衝刺（空中可再衝一次，著地 / 趴牆回復；衝刺中跳躍 = 衝刺跳）\n" +
             "J 或 X 揮砍　　K 或 C 投擲　　趴下 + 跳躍：在單向平台上向下落\n" +
+            "按住 I 或 V 格檔：防禦半圓跟著方向鍵轉（可同時按兩鍵取斜向）\n" +
+            "　　擋下扇形內的攻擊 → 不受傷，改為隨力道往斜上方彈飛\n" +
             "空中貼牆按住方向鍵：趴牆（停留過久會滑落）　　趴牆 + 跳躍：蹬牆跳\n" +
-            "水藍色地面 = 冰面（滑行、略為加速）　　低矮通道要趴著通過";
+            "水藍色地面 = 冰面（滑行、略為加速）　　低矮通道要趴著通過\n" +
+            "紅色火柴人 = 布娃娃敵人：會追你、跳躍、抬腿踢你，打死後會癱軟在地板上";
     }
 
     #endregion

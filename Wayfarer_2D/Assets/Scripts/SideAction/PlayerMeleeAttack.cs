@@ -19,6 +19,9 @@ public class PlayerMeleeAttack : MonoBehaviour
     [Tooltip("玩家控制器（讀取姿勢與面向）。")]
     [SerializeField] private PlayerController2D controller;
 
+    [Tooltip("能力開關管理器（決定本角色是否能近戰揮砍）。留空時自動抓同物件上的 PlayerAbilities；沒有掛則視為可用。")]
+    [SerializeField] private PlayerAbilities abilities;
+
     [Tooltip("揮砍判定框的中心點（子物件 SlashHitbox）。")]
     [SerializeField] private Transform hitboxCenter;
 
@@ -36,6 +39,7 @@ public class PlayerMeleeAttack : MonoBehaviour
     private void Awake()
     {
         if (config == null && controller != null) config = controller.Config; // 後備：向控制器借設定表
+        if (abilities == null) abilities = GetComponent<PlayerAbilities>();     // 未指定時自動抓（沒掛則能力全開）
         if (config == null)
         {
             Debug.LogWarning("[PlayerMeleeAttack] " + name + " 缺少玩家參數設定表 (PlayerConfigData)，揮砍已停用。");
@@ -56,6 +60,7 @@ public class PlayerMeleeAttack : MonoBehaviour
         cooldownTimer -= Time.deltaTime;
 
         if (!attacking && cooldownTimer <= 0f &&
+            (abilities == null || abilities.Has(PlayerAbility.MeleeAttack)) && // 停用近戰時按攻擊鍵沒有反應
             (Input.GetKeyDown(config.attackKey) || Input.GetKeyDown(config.attackKeyAlt)))
         {
             StartCoroutine(AttackRoutine());

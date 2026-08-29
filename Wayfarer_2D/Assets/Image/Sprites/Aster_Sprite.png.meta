@@ -111,7 +111,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f5070358b9428454fb82b4d345727e3a
+      spriteID: cb80b044722bec04593d8850e3e8b56d
       internalID: 1457866879
       vertices: []
       indices: 
@@ -132,7 +132,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5a45914242d0f3544b71da1c7ccb025b
+      spriteID: a3c812d1434ed55479e4820411e6760f
       internalID: -1074626826
       vertices: []
       indices: 
@@ -153,7 +153,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e94a64d694209ef4ba6b594dba2e43f0
+      spriteID: c559b2b5abb7ab3488737da1ec942062
       internalID: -24456285
       vertices: []
       indices: 
@@ -174,7 +174,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 58e1f33bd1efc6c46b37dd621a9be5e9
+      spriteID: d957a9832b4703e428954ab74e447e30
       internalID: 1160886003
       vertices: []
       indices: 
@@ -195,7 +195,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a0f675e391081f44d862c33944c325d1
+      spriteID: 6c0458b6847441e418c6251e69081880
       internalID: 1659784686
       vertices: []
       indices: 
@@ -216,7 +216,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5bddfd027d78c1849b0c2ed658d2728c
+      spriteID: 063530da76ec0c842aa5957e160bf210
       internalID: 3005358
       vertices: []
       indices: 
@@ -237,7 +237,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f8a1dc411506dcd47be9fa0f2f92e416
+      spriteID: 983086ea589e2a940b6ba7db04d8ce89
       internalID: 104709195
       vertices: []
       indices: 
@@ -258,7 +258,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 16ccf80ecbef3814aae9f21e4576c687
+      spriteID: 7a7488fc0088f244ea8054c00ccf0fc3
       internalID: -1608980833
       vertices: []
       indices: 
@@ -279,8 +279,134 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 30e119e5a7c8e5941aca0b1912683677
+      spriteID: 6849cef69e86b0049a6c7fa1db10c0be
       internalID: 2056784665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_9
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4f5a3b357217fe45be4b602da1b7777
+      internalID: 1747104694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_10
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1c9c24706643844ca12c7189062514c
+      internalID: 1077421587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_11
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: affe24c2be5b5a24fb6c6666983c680e
+      internalID: -358156037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_12
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1aeaebb35749feb40af37950f2382357
+      internalID: -1539100329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_13
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 828ed23701164554ebaf3fe1d50b1ce4
+      internalID: -2130603629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Aster_Sprite_14
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 0
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a23a67664bc63f4f861293d0c5241db
+      internalID: -647012499
       vertices: []
       indices: 
       edges: []
@@ -298,6 +424,11 @@ TextureImporter:
     nameFileIdTable:
       Aster_Sprite_0: 1457866879
       Aster_Sprite_1: -1074626826
+      Aster_Sprite_10: 1077421587
+      Aster_Sprite_11: -358156037
+      Aster_Sprite_12: -1539100329
+      Aster_Sprite_13: -2130603629
+      Aster_Sprite_14: -647012499
       Aster_Sprite_2: -24456285
       Aster_Sprite_3: 1160886003
       Aster_Sprite_4: 1659784686
@@ -305,6 +436,7 @@ TextureImporter:
       Aster_Sprite_6: 104709195
       Aster_Sprite_7: -1608980833
       Aster_Sprite_8: 2056784665
+      Aster_Sprite_9: 1747104694
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
